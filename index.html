@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DINOSAUR ISLAND 3D — Ultra Survival Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- WebGL Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- Hurt / Low Health / Rain / Night Vignette Overlays -->
+  <div id="damage-vignette" class="screen-overlay"></div>
+  <div id="status-vignette" class="screen-overlay"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen" class="modal-backdrop hidden">
+    <div class="loading-card">
+      <div class="dino-crest">🦖</div>
+      <h2>OROL YUKLANMOQDA...</h2>
+      <p id="loading-status">3D dunyo va dinozavrlar tayyorlanmoqda</p>
+      <div class="loading-bar-wrap">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div id="main-menu" class="menu-screen">
+    <div class="menu-backdrop-gradient"></div>
+    <div class="menu-content">
+      <div class="brand-badge">SURVIVAL EDITION • 3D OPEN WORLD</div>
+      <h1 class="game-title">
+        <span class="title-accent">DINOSAUR</span> ISLAND 3D
+      </h1>
+      <p class="game-subtitle">
+        Sirli dinozavrlar orolida omon qoling, boshpana quring, ulkan yirtqichlardan himoyalaning va dinozavrlarni qo‘lga o‘rgating.
+      </p>
+
+      <div id="save-summary-box" class="save-summary hidden">
+        <div class="save-summary-title">SAQLANGAN O‘YIN TOPILDI</div>
+        <div id="save-summary-text" class="save-summary-meta">Kun 1 • Daraja 1</div>
+      </div>
+
+      <div class="menu-buttons">
+        <button id="btn-play" class="menu-btn primary">
+          <span class="btn-icon">▶</span>
+          <span>PLAY</span>
+        </button>
+        <button id="btn-continue" class="menu-btn secondary" disabled>
+          <span class="btn-icon">⟳</span>
+          <span>CONTINUE</span>
+        </button>
+        <button id="btn-new-game" class="menu-btn">
+          <span class="btn-icon">✦</span>
+          <span>NEW GAME</span>
+        </button>
+        <button id="btn-settings" class="menu-btn">
+          <span class="btn-icon">⚙</span>
+          <span>SETTINGS</span>
+        </button>
+        <button id="btn-how-to-play" class="menu-btn">
+          <span class="btn-icon">📖</span>
+          <span>HOW TO PLAY</span>
+        </button>
+      </div>
+
+      <div class="menu-footer">
+        <span>WASD + Sichqoncha • E: Harakat • F: Chiroq • TAB: Inventar • B: Qurilish • V: Kamera</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MENU -->
+  <div id="pause-menu" class="modal-backdrop hidden">
+    <div class="panel-card compact-card">
+      <div class="panel-header">
+        <h2>⏸ PAUZA</h2>
+        <span class="panel-tag">O‘yin to‘xtatildi</span>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-resume" class="menu-btn primary">DAVOM ETISH</button>
+        <button id="btn-save-now" class="menu-btn secondary">💾 SAQLASH (LOCALSTORAGE)</button>
+        <button id="btn-pause-settings" class="menu-btn">⚙ SOZLAMALAR</button>
+        <button id="btn-pause-howto" class="menu-btn">📖 QO‘LLANMA</button>
+        <button id="btn-return-menu" class="menu-btn danger">🏠 ASOSIY MENYU</button>
+      </div>
+      <div id="save-toast-inline" class="inline-note"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="panel-card">
+      <div class="panel-header">
+        <h2>⚙ SOZLAMALAR</h2>
+        <button id="btn-close-settings" class="close-btn" aria-label="Yopish">✕</button>
+      </div>
+      <div class="settings-grid">
+        <label class="setting-row">
+          <span>Grafika sifati (FPS optimizatsiyasi)</span>
+          <select id="setting-graphics">
+            <option value="low">Past (Yuqori FPS)</option>
+            <option value="medium" selected>O‘rta (Tavsiya etiladi)</option>
+            <option value="high">Yuqori (Soyalar va tafsilotlar)</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span>Kamera ko‘rinishi</span>
+          <select id="setting-camera-mode">
+            <option value="first">Birinchi shaxs (1st Person)</option>
+            <option value="third">Uchinchi shaxs (3rd Person)</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span>Sichqoncha sezgirligi: <strong id="val-sensitivity">1.0</strong></span>
+          <input id="setting-sensitivity" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+        </label>
+
+        <label class="setting-row">
+          <span>Ko‘rish burchagi (FOV): <strong id="val-fov">75°</strong></span>
+          <input id="setting-fov" type="range" min="60" max="100" step="1" value="75" />
+        </label>
+
+        <label class="setting-row">
+          <span>Ovoz balandligi: <strong id="val-volume">70%</strong></span>
+          <input id="setting-volume" type="range" min="0" max="100" step="5" value="70" />
+        </label>
+
+        <label class="setting-row toggle-row">
+          <span>Mobil virtual joystickni ko‘rsatish</span>
+          <input id="setting-mobile-ui" type="checkbox" />
+        </label>
+      </div>
+      <div class="panel-footer">
+        <button id="btn-save-settings" class="action-btn primary">Saqlash va yopish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY MODAL -->
+  <div id="howto-modal" class="modal-backdrop hidden">
+    <div class="panel-card wide-card">
+      <div class="panel-header">
+        <h2>📖 QANDAY O‘YNASH KERAK</h2>
+        <button id="btn-close-howto" class="close-btn" aria-label="Yopish">✕</button>
+      </div>
+      <div class="howto-grid">
+        <div class="howto-section">
+          <h3>🎮 Boshqaruv</h3>
+          <ul>
+            <li><b>W A S D</b> — Yurish (oldinga, orqaga, chapga, o‘ngga)</li>
+            <li><b>SPACE</b> — Sakrash</li>
+            <li><b>SHIFT</b> — Yugurish (Stamina sarflaydi)</li>
+            <li><b>C</b> — Egilish (yashirinish va past bo‘shliqdan o‘tish)</li>
+            <li><b>Sichqoncha / Chap tugma</b> — Kamerani burish, daraxt/tosh qazish, hujum qilish</li>
+            <li><b>E</b> — Buyum olish, suv ichish, gulxan/ombor/eshik ishlatish, dinozavrni boqish yoki minish</li>
+            <li><b>F</b> — Chiroqni yoqish / o‘chirish (tun va g‘orlar uchun)</li>
+            <li><b>V</b> — 1-shaxs va 3-shaxs kamerani almashtirish</li>
+            <li><b>TAB</b> — Inventar va Crafting oynasi</li>
+            <li><b>B</b> — Qurilish rejimi / <b>R</b> — Binoni aylantirish</li>
+            <li><b>1–8</b> — Tezkor panel (Hotbar) slotlarini tanlash</li>
+            <li><b>ESC</b> — Pauza menyusi</li>
+          </ul>
+        </div>
+        <div class="howto-section">
+          <h3>🦖 Omon qolish va Taming</h3>
+          <ul>
+            <li><b>Resurslar:</b> Daraxtlardan Yog‘och va Barg, qoyalardan Tosh va Metall, butalardan Rezavorlar va Tola yig‘ing.</li>
+            <li><b>Suv va Ovqat:</b> Daryo yoki ko‘l bo‘yida <b>E</b> bosib suv iching. Go‘shtni Gulxanda pishirib yeng!</li>
+            <li><b>Dinozavrlarni qo‘lga o‘rgatish:</b> O‘txo‘r dinozavrlarga (Parasaurolophus, Triceratops, Stegosaurus, Ankylosaurus) Rezavor bering; yirtqichlarni (Raptor) esa holsizlantirib Go‘sht bering (<b>E</b>).</li>
+            <li><b>Minish va Yuk tashish:</b> O‘rgatilgan dinozavrga <b>E</b> bosib mining yoki <b>G</b>/Inventar orqali unga yuk yuklang.</li>
+            <li><b>Xavf va Missiyalar:</b> G‘orlar, Qadimiy xarobalar va Vulkan hududini kashf eting. Tunda T-Rex va Raptorlar yanada faollashadi!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEATH / RESPAWN OVERLAY -->
+  <div id="death-screen" class="modal-backdrop hidden">
+    <div class="panel-card compact-card death-card">
+      <div class="death-icon">💀</div>
+      <h2>SIZ HALOK BO‘LDINGIZ</h2>
+      <p id="death-reason">Dinozavr hujumi yoki ochlik tufayli joningiz tugadi.</p>
+      <div class="pause-actions">
+        <button id="btn-respawn" class="menu-btn primary">🏝 PLYAJDA QAYTA TIRILISH</button>
+        <button id="btn-death-menu" class="menu-btn">🏠 ASOSIY MENYU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Bar: Compass, Zone, Time/Weather, Level -->
+    <div class="hud-top">
+      <div class="hud-zone-box">
+        <div class="zone-label">HUDUD</div>
+        <div id="hud-zone-name" class="zone-name">Qumli Plyaj</div>
+        <div id="hud-coords" class="zone-coords">X: 0 • Z: 0</div>
+      </div>
+
+      <div class="hud-compass-wrap">
+        <div class="compass-strip" id="compass-strip">N • NE • E • SE • S • SW • W • NW</div>
+        <div id="hud-time-weather" class="time-weather">☀ Kun 1 • 08:00 • Ochiq havo</div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="level-badge">
+          <span>Daraja <strong id="hud-level">1</strong></span>
+          <div class="xp-mini-bar"><div id="hud-xp-fill"></div></div>
+        </div>
+        <button id="btn-hud-cam" class="hud-mini-btn" title="Kamera (V)">👁 1st</button>
+        <button id="btn-hud-inv" class="hud-mini-btn" title="Inventar (TAB)">🎒</button>
+        <button id="btn-hud-build" class="hud-mini-btn" title="Qurilish (B)">🔨</button>
+        <button id="btn-hud-pause" class="hud-mini-btn" title="Pauza (ESC)">⏸</button>
+      </div>
+    </div>
+
+    <!-- Minimap & Missions Tracker -->
+    <div class="hud-left-stack">
+      <div class="minimap-card">
+        <canvas id="minimap-canvas" width="144" height="144"></canvas>
+        <div class="minimap-legend">Orol xaritasi</div>
+      </div>
+
+      <div class="missions-card" id="missions-panel">
+        <div class="missions-header">
+          <span>🎯 MISSIYALAR</span>
+          <span id="missions-count">0/7</span>
+        </div>
+        <div id="missions-list" class="missions-list"></div>
+      </div>
+    </div>
+
+    <!-- Tamed Dinos / Mount Status -->
+    <div id="tamed-status-box" class="hud-right-stack hidden">
+      <div class="tamed-header">🦕 O‘RGATILGAN DINOZAVRLAR</div>
+      <div id="tamed-list" class="tamed-list"></div>
+    </div>
+
+    <!-- Build Mode Banner -->
+    <div id="build-banner" class="build-banner hidden">
+      <span id="build-banner-text">Qurilish rejimi: Boshpana</span>
+      <div class="build-banner-actions">
+        <button id="btn-build-rotate" class="mini-pill">↻ Aylantirish (R)</button>
+        <button id="btn-build-cancel" class="mini-pill danger">✕ Bekor qilish</button>
+      </div>
+    </div>
+
+    <!-- Mount Banner -->
+    <div id="mount-banner" class="mount-banner hidden">
+      <span id="mount-banner-text">🦕 Minilgan: Parasaurolophus</span>
+      <button id="btn-dismount" class="mini-pill">Tushish (E)</button>
+    </div>
+
+    <!-- Center Crosshair & Target Info -->
+    <div class="crosshair-wrap">
+      <div id="crosshair" class="crosshair"></div>
+      <div id="target-info" class="target-info hidden">
+        <div id="target-name" class="target-name">Daraxt</div>
+        <div id="target-bars" class="target-bars hidden">
+          <div class="target-bar-bg"><div id="target-hp-fill" class="target-hp-fill"></div></div>
+          <div id="target-tame-wrap" class="target-bar-bg tame hidden"><div id="target-tame-fill" class="target-tame-fill"></div></div>
+        </div>
+        <div id="target-prompt" class="target-prompt"></div>
+      </div>
+    </div>
+
+    <!-- Notifications / Feed -->
+    <div id="toast-feed" class="toast-feed"></div>
+
+    <!-- Bottom Left: Survival Stats -->
+    <div class="hud-stats">
+      <div class="stat-row health">
+        <span class="stat-icon">❤️</span>
+        <div class="stat-bar"><div id="bar-health" class="stat-fill"></div></div>
+        <span id="val-health" class="stat-num">100</span>
+      </div>
+      <div class="stat-row hunger">
+        <span class="stat-icon">🍗</span>
+        <div class="stat-bar"><div id="bar-hunger" class="stat-fill"></div></div>
+        <span id="val-hunger" class="stat-num">100</span>
+      </div>
+      <div class="stat-row thirst">
+        <span class="stat-icon">💧</span>
+        <div class="stat-bar"><div id="bar-thirst" class="stat-fill"></div></div>
+        <span id="val-thirst" class="stat-num">100</span>
+      </div>
+      <div class="stat-row stamina">
+        <span class="stat-icon">⚡</span>
+        <div class="stat-bar"><div id="bar-stamina" class="stat-fill"></div></div>
+        <span id="val-stamina" class="stat-num">100</span>
+      </div>
+      <div class="stat-badges">
+        <span id="badge-flashlight" class="state-badge">🔦 Chiroq: O‘chiq (F)</span>
+        <span id="badge-crouch" class="state-badge hidden">🧎 Egilgan (C)</span>
+        <span id="badge-armor" class="state-badge">🛡 Himoya: 0</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Hotbar (1-8) -->
+    <div id="hotbar" class="hotbar"></div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="mobile-controls hidden">
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-stick" class="joystick-stick"></div>
+        </div>
+      </div>
+      <div id="touch-look-zone" class="touch-look-zone"></div>
+      <div class="mobile-buttons">
+        <button id="mob-attack" class="mob-btn action">⚔</button>
+        <button id="mob-interact" class="mob-btn interact">E</button>
+        <button id="mob-jump" class="mob-btn">↑</button>
+        <button id="mob-sprint" class="mob-btn">⚡</button>
+        <button id="mob-crouch" class="mob-btn">🧎</button>
+        <button id="mob-light" class="mob-btn">🔦</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY & CRAFTING MODAL -->
+  <div id="inventory-modal" class="modal-backdrop hidden">
+    <div class="inventory-window">
+      <div class="inv-top-bar">
+        <div class="inv-title">🎒 INVENTAR VA CRAFTING</div>
+        <div class="inv-tabs">
+          <button class="inv-tab active" data-tab="all">Hammasi</button>
+          <button class="inv-tab" data-tab="resource">Resurslar</button>
+          <button class="inv-tab" data-tab="weapon">Qurollar</button>
+          <button class="inv-tab" data-tab="food">Oziq-ovqat</button>
+          <button class="inv-tab" data-tab="clothing">Kiyimlar</button>
+          <button class="inv-tab" data-tab="building">Qurilish</button>
+        </div>
+        <button id="btn-close-inv" class="close-btn" aria-label="Yopish">✕</button>
+      </div>
+
+      <div class="inv-columns">
+        <!-- Left: Character & Equipment -->
+        <div class="inv-col equipment-col">
+          <h3>👤 Qahramon</h3>
+          <div class="equip-card">
+            <div class="equip-slot" id="equip-weapon-slot">
+              <span class="equip-label">Qo‘ldagi qurol</span>
+              <div id="equip-weapon-view" class="equip-val">Bo‘sh</div>
+            </div>
+            <div class="equip-slot" id="equip-armor-slot">
+              <span class="equip-label">Kiyim / Zirh</span>
+              <div id="equip-armor-view" class="equip-val">Yo‘q (+0 himoya)</div>
+            </div>
+          </div>
+
+          <div class="player-summary-stats">
+            <div><span>❤️ Sog‘liq:</span> <strong id="inv-stat-hp">100/100</strong></div>
+            <div><span>🍗 Ochlik:</span> <strong id="inv-stat-hunger">100%</strong></div>
+            <div><span>💧 Chanqoq:</span> <strong id="inv-stat-thirst">100%</strong></div>
+            <div><span>🛡 Zirh:</span> <strong id="inv-stat-armor">0</strong></div>
+            <div><span>⭐ Tajriba:</span> <strong id="inv-stat-xp">0 XP</strong></div>
+          </div>
+
+          <div id="dino-cargo-panel" class="dino-cargo-panel hidden">
+            <h4>🦕 Dinozavr yukxonasi (<span id="dino-cargo-name">-</span>)</h4>
+            <div id="dino-cargo-grid" class="mini-cargo-grid"></div>
+          </div>
+
+          <div id="storage-box-panel" class="dino-cargo-panel hidden">
+            <h4>📦 Ombor sandig‘i</h4>
+            <div id="storage-box-grid" class="mini-cargo-grid"></div>
+          </div>
+        </div>
+
+        <!-- Center: Inventory Grid & Selected Item Info -->
+        <div class="inv-col items-col">
+          <div class="col-subhead">
+            <h3>Buyumlar (Sichqoncha bilan bosing yoki 1–8 ga biriktiring)</h3>
+          </div>
+          <div id="inventory-grid" class="inventory-grid"></div>
+          <div id="item-inspector" class="item-inspector">
+            <div id="inspector-name" class="inspector-name">Buyumni tanlang</div>
+            <div id="inspector-desc" class="inspector-desc">Ishlatish, kiyish, hotbarga qo‘yish yoki qurish uchun buyumni bosing.</div>
+            <div id="inspector-actions" class="inspector-actions"></div>
+          </div>
+        </div>
+
+        <!-- Right: Crafting Recipes -->
+        <div class="inv-col craft-col">
+          <h3>⚒ CRAFTING (Yasash)</h3>
+          <div id="crafting-list" class="crafting-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMPFIRE COOKING MODAL -->
+  <div id="campfire-modal" class="modal-backdrop hidden">
+    <div class="panel-card compact-card">
+      <div class="panel-header">
+        <h2>🔥 GULXAN</h2>
+        <button id="btn-close-campfire" class="close-btn">✕</button>
+      </div>
+      <p class="campfire-desc">Xom go‘shtni olovda pishirib, yuqori quvvatli pishgan go‘sht oling. Gulxan tunda yorug‘lik va iliqlik beradi.</p>
+      <div class="campfire-status">
+        <div>Xom go‘sht: <strong id="cf-raw-count">0</strong></div>
+        <div>Pishgan go‘sht: <strong id="cf-cooked-count">0</strong></div>
+        <div>Yog‘och: <strong id="cf-wood-count">0</strong></div>
+      </div>
+      <div class="pause-actions">
+        <button id="btn-cook-meat" class="menu-btn primary">🍖 1 ta Go‘sht pishirish (1 Xom go‘sht + 1 Yog‘och)</button>
+        <button id="btn-cook-all" class="menu-btn secondary">🔥 Barchasini pishirish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
